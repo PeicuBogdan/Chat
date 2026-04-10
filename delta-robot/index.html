@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Delta Robot Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'Courier New',monospace;overflow:hidden}
+#c{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;top:8px;left:8px;z-index:20;background:rgba(13,17,23,.92);
+  border:1px solid #30363d;border-radius:10px;padding:10px 13px;font-size:11px;
+  min-width:215px;backdrop-filter:blur(6px)}
+.htit{color:#58a6ff;font-size:12px;font-weight:bold;margin-bottom:7px;
+  display:flex;justify-content:space-between;align-items:center}
+.htit button{background:none;border:none;color:#6e7681;cursor:pointer;font-size:11px}
+.hr{display:flex;justify-content:space-between;gap:8px;padding:1.5px 0}
+.hl{color:#8b949e;font-size:10px}.hv{color:#ffa657;font-size:11px;font-weight:bold}
+.a0{color:#ff6b6b!important}.a1{color:#69db7c!important}.a2{color:#74c0fc!important}
+.sep{border:none;border-top:1px solid #21262d;margin:5px 0}
+.trow{display:flex;align-items:center;gap:5px;padding:2px 0}
+.tlbl{font-size:9px;min-width:55px}.tval{font-size:10px;min-width:52px;text-align:right}
+.tbg{flex:1;background:#21262d;border-radius:3px;height:7px;overflow:hidden}
+.tbar{height:100%;border-radius:3px;transition:width .08s,background .08s}
+#hud-show{display:none;position:fixed;top:8px;left:8px;z-index:21;
+  background:rgba(13,17,23,.92);border:1px solid #30363d;border-radius:8px;
+  color:#58a6ff;padding:6px 12px;cursor:pointer;font-size:12px;font-family:monospace}
+#info{position:fixed;top:8px;right:8px;z-index:20;background:rgba(13,17,23,.92);
+  border:1px solid #30363d;border-radius:10px;padding:10px 13px;font-size:10px;
+  max-width:195px;backdrop-filter:blur(6px)}
+#info h4{color:#58a6ff;font-size:11px;margin-bottom:5px}
+.ir{display:flex;justify-content:space-between;gap:6px;padding:1.5px 0}
+.il{color:#8b949e}.iv{color:#ffa657;font-weight:bold}
+.wsec{margin-top:6px;padding-top:5px;border-top:1px solid #21262d}
+.wsec h5{color:#58a6ff;font-size:10px;margin-bottom:3px}
+.ok{color:#3fb950!important}.fail{color:#f85149!important}
+#sbar{position:fixed;bottom:0;left:0;right:0;z-index:20;
+  background:rgba(13,17,23,.97);border-top:1px solid #30363d}
+#shdr{display:flex;align-items:center;justify-content:space-between;
+  padding:9px 16px;cursor:pointer;user-select:none}
+#shdr h4{color:#58a6ff;font-size:13px}
+#sarr{color:#6e7681;font-size:16px;transition:transform .2s}
+#sarr.open{transform:rotate(180deg)}
+#sbod{display:none;padding:10px 14px 14px;max-height:56vh;overflow-y:auto}
+#sbod.open{display:block}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:10px}
+.sr{display:flex;flex-direction:column;gap:3px}
+.sr label{color:#8b949e;font-size:9px;text-transform:uppercase;letter-spacing:.5px}
+.sr input[type=range]{width:100%;accent-color:#58a6ff;cursor:pointer}
+.sv{color:#ffa657;font-size:11px;text-align:right}
+/* Ratio selector */
+.ratio-row{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 4px}
+.rb{padding:5px 8px;cursor:pointer;background:#161b22;color:#8b949e;
+  font-size:11px;border:1px solid #30363d;border-radius:5px;font-family:monospace}
+.rb:hover{background:#1f2937;color:#e6edf3}
+.rb.active{background:#0d2818;color:#3fb950;border-color:#238636;font-weight:bold}
+.brow{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.btn{flex:1;min-width:80px;padding:8px 10px;cursor:pointer;background:#161b22;
+  color:#c9d1d9;font-size:11px;border:1px solid #30363d;border-radius:6px;font-family:monospace}
+.btn:hover{background:#1f2937}.bsave{background:#0d2818;color:#3fb950;border-color:#238636}
+.bsave:hover{background:#122e1f}
+#dinfo{font-size:9.5px;color:#6e7681;margin-top:8px;line-height:1.65;
+  border-top:1px solid #21262d;padding-top:7px}
+#dinfo b{color:#8b949e}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#0d2818;color:#3fb950;border:1px solid #238636;border-radius:8px;
+  padding:14px 24px;font-size:14px;z-index:100;animation:tf 2.2s forwards;pointer-events:none}
+@keyframes tf{0%,65%{opacity:1}100%{opacity:0}}
+#pbtn{position:fixed;bottom:52px;right:10px;z-index:21;background:rgba(13,17,23,.92);
+  border:1px solid #30363d;border-radius:8px;color:#58a6ff;padding:8px 12px;
+  cursor:pointer;font-size:14px;font-family:monospace}
+@media(max-width:500px){#info{max-width:160px;font-size:9px}
+  .sg{grid-template-columns:1fr 1fr}#hud{min-width:175px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="htit">Delta Robot
+    <button onclick="document.getElementById('hud').style.display='none';document.getElementById('hud-show').style.display='block'">✕</button>
+  </div>
+  <div class="hr"><span class="hl">EE X</span><span class="hv" id="hex">—</span></div>
+  <div class="hr"><span class="hl">EE Y</span><span class="hv" id="hey">—</span></div>
+  <div class="hr"><span class="hl">EE Z</span><span class="hv" id="hez">—</span></div>
+  <hr class="sep">
+  <div class="hr"><span class="hl a0">θ₁</span><span class="hv a0" id="ha0">—</span></div>
+  <div class="hr"><span class="hl a1">θ₂</span><span class="hv a1" id="ha1">—</span></div>
+  <div class="hr"><span class="hl a2">θ₃</span><span class="hv a2" id="ha2">—</span></div>
+  <hr class="sep">
+  <div class="trow"><span class="tlbl a0">τ₁ Motor</span>
+    <div class="tbg"><div class="tbar" id="tb0"></div></div>
+    <span class="tval a0" id="ht0">—</span></div>
+  <div class="trow"><span class="tlbl a1">τ₂ Motor</span>
+    <div class="tbg"><div class="tbar" id="tb1"></div></div>
+    <span class="tval a1" id="ht1">—</span></div>
+  <div class="trow"><span class="tlbl a2">τ₃ Motor</span>
+    <div class="tbg"><div class="tbar" id="tb2"></div></div>
+    <span class="tval a2" id="ht2">—</span></div>
+  <div class="hr" style="margin-top:3px">
+    <span class="hl">Max motor</span><span class="hv" style="color:#f0883e">46 Ncm</span></div>
+  <div class="hr">
+    <span class="hl">Sig. factor</span><span class="hv" id="hsf" style="color:#3fb950">—</span></div>
+</div>
+<button id="hud-show" onclick="document.getElementById('hud').style.display='block';this.style.display='none'">📊</button>
+
+<div id="info">
+  <h4>Motor &amp; Transmisie</h4>
+  <div class="ir"><span class="il">NEMA17</span><span class="iv">0.9°/pas 46Ncm</span></div>
+  <div class="ir"><span class="il">Pulley braț</span><span class="iv">200T GT2 Ø127mm</span></div>
+  <div class="ir"><span class="il">Pulley motor</span><span class="iv" id="ipm">20T GT2</span></div>
+  <div class="ir"><span class="il">Raport</span><span class="iv" id="irt">1:10</span></div>
+  <div class="ir"><span class="il">Cuplu braț</span><span class="iv" id="itq">460 Ncm</span></div>
+  <div class="ir"><span class="il">Rez. braț</span><span class="iv" id="ires">0.09°/pas</span></div>
+  <div class="ir"><span class="il">Curea</span><span class="iv">GT2 10mm</span></div>
+  <div class="wsec">
+    <h5>Workspace real calculat:</h5>
+    <div class="ir"><span class="il">Ø la Zc</span><span class="iv ok" id="wdiam">—</span></div>
+    <div class="ir"><span class="il">Inaltime</span><span class="iv" id="wheight">—</span></div>
+    <div class="ir"><span class="il">Zc (centru)</span><span class="iv" id="wzc">—</span></div>
+    <div class="ir"><span class="il">Status</span><span class="iv" id="wstatus">—</span></div>
+  </div>
+</div>
+
+<button id="pbtn" onclick="togglePause()">⏸ Pauza</button>
+
+<div id="sbar">
+  <div id="shdr" onclick="toggleSett()">
+    <h4>⚙ Setari / Settings</h4><span id="sarr">▲</span>
+  </div>
+  <div id="sbod">
+    <!-- Gear ratio selector -->
+    <div style="margin-bottom:6px">
+      <div style="color:#8b949e;font-size:9px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">
+        Raport transmisie curea (200T mare / pulley motor)
+      </div>
+      <div class="ratio-row" id="ratioRow"></div>
+      <div style="color:#6e7681;font-size:9px" id="ratioInfo">20T motor → 200T braț</div>
+    </div>
+    <div class="sg">
+      <div class="sr"><label>Raza baza Rf (mm)</label>
+        <input type="range" id="sRf" min="100" max="350" step="5" value="200" oninput="set('Rf',+this.value)">
+        <div class="sv" id="vRf">200 mm</div></div>
+      <div class="sr"><label>Raza EE Re (mm)</label>
+        <input type="range" id="sRe" min="15" max="100" step="5" value="50" oninput="set('Re',+this.value)">
+        <div class="sv" id="vRe">50 mm</div></div>
+      <div class="sr"><label>Brat sup L1 (mm)</label>
+        <input type="range" id="sL1" min="80" max="350" step="5" value="200" oninput="set('L1',+this.value)">
+        <div class="sv" id="vL1">200 mm</div></div>
+      <div class="sr"><label>Brat inf L2 (mm)</label>
+        <input type="range" id="sL2" min="150" max="800" step="5" value="440" oninput="set('L2',+this.value)">
+        <div class="sv" id="vL2">440 mm</div></div>
+      <div class="sr"><label>Masa brat sup m1 (g)</label>
+        <input type="range" id="sm1" min="10" max="500" step="5" value="80" oninput="set('m1',+this.value)">
+        <div class="sv" id="vm1">80 g</div></div>
+      <div class="sr"><label>Masa brat inf m2 (g)</label>
+        <input type="range" id="sm2" min="10" max="500" step="5" value="120" oninput="set('m2',+this.value)">
+        <div class="sv" id="vm2">120 g</div></div>
+      <div class="sr"><label>Masa EE+extruder (g)</label>
+        <input type="range" id="smee" min="50" max="800" step="10" value="250" oninput="set('mee',+this.value)">
+        <div class="sv" id="vmee">250 g</div></div>
+      <div class="sr"><label>Viteza animatie</label>
+        <input type="range" id="sspd" min="0.1" max="4" step="0.1" value="1" oninput="set('spd',+this.value)">
+        <div class="sv" id="vspd">1.0</div></div>
+    </div>
+    <div class="brow">
+      <button class="btn" onclick="resetSett()">↺ Reset</button>
+      <button class="btn" onclick="togWs()">◎ Workspace</button>
+      <button class="btn bsave" onclick="saveSett()">💾 Salveaza</button>
+    </div>
+    <div id="dinfo"></div>
+  </div>
+</div>
+
+<!-- Three.js r128 — merge direct din fisier, fara server -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+
+// ═══════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════
+var DF = {Rf:200,Re:50,L1:200,L2:440,m1:80,m2:120,mee:250,spd:1.0,ratio:10};
+var S = Object.assign({},DF);
+var showWs=true, paused=false;
+
+function loadSett(){
+  try{var d=localStorage.getItem('deltaV3');if(d){var p=JSON.parse(d);S=Object.assign({},DF,p);}}catch(e){}
+  for(var k in DF){var sl=document.getElementById('s'+k);if(sl){sl.value=S[k];updSV(k);}}
+  setRatio(S.ratio);
+}
+window.saveSett=function(){localStorage.setItem('deltaV3',JSON.stringify(S));toast('Salvat ✓');};
+window.resetSett=function(){
+  S=Object.assign({},DF);
+  for(var k in DF){var sl=document.getElementById('s'+k);if(sl){sl.value=S[k];updSV(k);}}
+  setRatio(S.ratio); rebuild(); updInfo();
+};
+window.set=function(k,v){S[k]=v;updSV(k);rebuild();updInfo();};
+window.toggleSett=function(){
+  var b=document.getElementById('sbod'),a=document.getElementById('sarr');
+  var open=b.classList.toggle('open');a.textContent=open?'▼':'▲';a.classList.toggle('open',open);
+};
+window.togWs=function(){showWs=!showWs;if(wsCyl)wsCyl.visible=showWs;};
+window.togglePause=function(){paused=!paused;document.getElementById('pbtn').textContent=paused?'▶ Porneste':'⏸ Pauza';};
+
+function updSV(k){
+  var el=document.getElementById('v'+k);if(!el)return;
+  var mm=['Rf','Re','L1','L2'],g=['m1','m2','mee'];
+  var u=mm.includes(k)?' mm':g.includes(k)?' g':'';
+  el.textContent=parseFloat(S[k]).toFixed(k==='spd'?1:0)+u;
+}
+
+// ── Gear ratio selector (1:2 … 1:10) ──
+function buildRatioButtons(){
+  var row=document.getElementById('ratioRow');
+  for(var r=2;r<=10;r++){
+    (function(ratio){
+      var btn=document.createElement('button');
+      btn.className='rb'; btn.id='rb'+ratio;
+      btn.textContent='1:'+ratio;
+      btn.onclick=function(){setRatio(ratio);rebuild();updInfo();};
+      row.appendChild(btn);
+    })(r);
+  }
+}
+function setRatio(r){
+  S.ratio=r;
+  document.querySelectorAll('.rb').forEach(function(b){b.classList.remove('active');});
+  var el=document.getElementById('rb'+r);if(el)el.classList.add('active');
+  var motorT=Math.round(200/r);
+  var motorR=(motorT*2/(2*Math.PI)).toFixed(1);
+  document.getElementById('ratioInfo').textContent=motorT+'T motor (Ø'+(motorT*2/Math.PI).toFixed(1)+'mm) → 200T braț';
+  document.getElementById('ipm').textContent=motorT+'T GT2';
+  document.getElementById('irt').textContent='1:'+r;
+  document.getElementById('itq').textContent=(46*r)+' Ncm = '+(0.46*r).toFixed(2)+' Nm';
+  document.getElementById('ires').textContent=(0.9/r).toFixed(3)+'°/pas';
+}
+
+function updInfo(){
+  // Workspace stats
+  var ws=wsStats();
+  var hOk=ws.height>=300, rOk=ws.maxR>=120;
+  var hEl=document.getElementById('wheight');
+  var wEl=document.getElementById('wdiam');
+  hEl.textContent=ws.height.toFixed(0)+' mm';
+  hEl.className='iv '+(hOk?'ok':'fail');
+  wEl.textContent='Ø'+(ws.maxR*2).toFixed(0)+' mm la Zc';
+  wEl.className='iv '+(rOk?'ok':'fail');
+  document.getElementById('wzc').textContent=ws.Zc.toFixed(0)+' mm';
+  document.getElementById('wstatus').textContent=(hOk&&rOk)?'✓ OK':'✗ Insuficient';
+  document.getElementById('wstatus').className='iv '+(hOk&&rOk?'ok':'fail');
+
+  var side=(S.Rf*Math.sqrt(3)).toFixed(0);
+  var ees=(S.Re*Math.sqrt(3)).toFixed(0);
+  var pD=(200*2/Math.PI).toFixed(1);
+  var mT=Math.round(200/S.ratio);
+  var mD=(mT*2/Math.PI).toFixed(1);
+  document.getElementById('dinfo').innerHTML=
+    '<b>Dimensiuni robot:</b><br>'+
+    'Baza: latura '+side+'mm | &Oslash;'+(S.Rf*2)+'mm<br>'+
+    'EE: latura '+ees+'mm | &Oslash;'+(S.Re*2)+'mm<br>'+
+    'Pulley braț: 200T GT2 &rarr; &Oslash;'+pD+'mm<br>'+
+    'Pulley motor: '+mT+'T GT2 &rarr; &Oslash;'+mD+'mm<br>'+
+    'Workspace real: &Oslash;'+(ws.maxR*2).toFixed(0)+'mm &times; '+ws.height.toFixed(0)+'mm h<br>'+
+    'Cuplu motor: 46 Ncm &rarr; braț: '+(46*S.ratio)+' Ncm (raport 1:'+S.ratio+')';
+}
+
+function toast(m){var e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(function(){e.remove();},2300);}
+
+// ═══════════════════════════════════════════
+// DELTA KINEMATICS (IK corect verificat)
+// ═══════════════════════════════════════════
+// Sistem coordonate robot: X,Y orizontal; Z sus; baza Z=0; EE la Z<0
+// Three.js: X=Rx, Y=Rz, Z=-Ry
+var PHI=[Math.PI/2, Math.PI/2+2*Math.PI/3, Math.PI/2+4*Math.PI/3];
+function toT(rx,ry,rz){return new THREE.Vector3(rx,rz,-ry);}
+
+// Cinematica inversa: (Px,Py,Pz) → [θ0,θ1,θ2] sau null
+// θ = unghi de la orizontala, pozitiv = brat coborat
+function ik(Px,Py,Pz){
+  var res=[];
+  var Rf=S.Rf,Re=S.Re,L1=S.L1,L2=S.L2;
+  for(var i=0;i<3;i++){
+    var phi=PHI[i],cP=Math.cos(phi),sP=Math.sin(phi);
+    var Pr=Px*cP+Py*sP;
+    var Pt=-Px*sP+Py*cP;
+    var A=Rf-Re-Pr;
+    var W=(L2*L2-L1*L1-A*A-Pt*Pt-Pz*Pz)/(2*L1);
+    var R=Math.sqrt(A*A+Pz*Pz);
+    if(R<0.001)return null;
+    var sv=W/R;
+    if(Math.abs(sv)>1.0)return null;
+    var alpha=Math.atan2(A,Pz);
+    var base=Math.asin(sv);
+    function norm(t){return((t%(2*Math.PI))+3*Math.PI)%(2*Math.PI)-Math.PI;}
+    var t1=norm(alpha+base), t2=norm(alpha+Math.PI-base);
+    var MIN=-Math.PI*5/12, MAX=Math.PI*5/9;
+    var ok1=t1>=MIN&&t1<=MAX, ok2=t2>=MIN&&t2<=MAX;
+    var theta;
+    if(ok1&&ok2) theta=Math.abs(t1)<=Math.abs(t2)?t1:t2;
+    else if(ok1) theta=t1;
+    else if(ok2) theta=t2;
+    else return null;
+    res.push(theta);
+  }
+  return res;
+}
+
+// Pozitii articulatii pentru bratul i (Three.js coords)
+function joints(theta,phi){
+  var Rf=S.Rf,L1=S.L1,cP=Math.cos(phi),sP=Math.sin(phi),cT=Math.cos(theta),sT=Math.sin(theta);
+  return {
+    B:toT(Rf*cP,Rf*sP,0),
+    E:toT((Rf-L1*cT)*cP,(Rf-L1*cT)*sP,-L1*sT)
+  };
+}
+
+// Punct conexiune EE pentru bratul i (Three.js)
+function eeConn(eeT,phi){
+  return new THREE.Vector3(eeT.x+S.Re*Math.cos(phi),eeT.y,eeT.z-S.Re*Math.sin(phi));
+}
+
+// ── CALCUL CUPLU CORECT (fizic) ──
+// τ_brat = g×[m1×(L1/2)×cos(θ) + m2×(A+L1×cos(θ))/2 + mee×A]
+// τ_motor = τ_brat / ratio
+// A = Rf-Re-Pr (offset radial net, functie de pozitia EE)
+function calcTorque(theta,Pr){
+  var g=9.81,L1m=S.L1/1000,A=(S.Rf-S.Re-Pr)/1000;
+  var m1k=S.m1/1000,m2k=S.m2/1000,mk=S.mee/1000;
+  var tau_arm=g*(m1k*(L1m/2)*Math.cos(theta)+m2k*(A+L1m*Math.cos(theta))/2+mk*A);
+  return Math.max(0,(tau_arm/S.ratio)*100); // Ncm la motor
+}
+
+// ── CALCUL WORKSPACE REAL ──
+function wsStats(){
+  var Rf=S.Rf,Re=S.Re,L1=S.L1,L2=S.L2;
+  var A0=Rf-Re;
+  var hMin=Infinity,hMax=-Infinity;
+  for(var td=-80;td<=95;td+=0.5){
+    var theta=td*Math.PI/180;
+    var inner=L2*L2-Math.pow(A0-L1*Math.cos(theta),2);
+    if(inner<0)continue;
+    var h=L1*Math.sin(theta)+Math.sqrt(inner);
+    if(h>20){if(h<hMin)hMin=h;if(h>hMax)hMax=h;}
+  }
+  if(!isFinite(hMin)){return{hMin:0,hMax:0,height:0,Zc:0,maxR:0};}
+  var Zc=(hMin+hMax)/2;
+  // Raza maxima la Zc: cautare binara
+  var lo=0,hi=A0-1;
+  for(var it=0;it<25;it++){
+    var mid=(lo+hi)/2;
+    if(ik(mid,0,-Zc))lo=mid;else hi=mid;
+  }
+  return{hMin:hMin,hMax:hMax,height:hMax-hMin,Zc:Zc,maxR:lo};
+}
+
+// ═══════════════════════════════════════════
+// THREE.JS SCENE
+// ═══════════════════════════════════════════
+var renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0d1117);
+scene.fog=new THREE.FogExp2(0x0d1117,0.0006);
+
+var camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,1,6000);
+camera.position.set(700,350,700);
+
+var ctrl=new THREE.OrbitControls(camera,renderer.domElement);
+ctrl.enableDamping=true; ctrl.dampingFactor=0.06;
+ctrl.minDistance=80; ctrl.maxDistance=3000;
+ctrl.target.set(0,-200,0); ctrl.update();
+
+// Lumini
+scene.add(new THREE.AmbientLight(0xffffff,0.38));
+var sun=new THREE.DirectionalLight(0xffffff,0.9);
+sun.position.set(500,900,400); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=sun.shadow.camera.bottom=-1000;
+sun.shadow.camera.right=sun.shadow.camera.top=1000;
+scene.add(sun);
+var pl=new THREE.PointLight(0x4488ff,0.45,2500);
+pl.position.set(-500,400,500); scene.add(pl);
+scene.add(new THREE.GridHelper(2000,40,0x1a2a1a,0x0f1a0f)).position.y=-800;
+
+// ── CONSTRUCTORI MESH ──
+var ACOLS=[0xff3333,0x33cc55,0x3399ff];
+
+function mkCyl(r,color){
+  var g=new THREE.CylinderGeometry(r,r,1,10);
+  return new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:color,shininess:35}));
+}
+function mkSph(r,color){
+  return new THREE.Mesh(new THREE.SphereGeometry(r,10,10),
+    new THREE.MeshPhongMaterial({color:color,shininess:50}));
+}
+function mkTor(R,r,color,opacity){
+  var m=new THREE.MeshPhongMaterial({color:color,transparent:opacity<1,opacity:opacity,shininess:60});
+  var mesh=new THREE.Mesh(new THREE.TorusGeometry(R,r,10,40),m);
+  mesh.rotation.x=Math.PI/2; return mesh;
+}
+function mkBox(w,h,d,color){
+  return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshPhongMaterial({color:color,shininess:30}));
+}
+
+// Placa triunghiulara orizontala in Three.js XZ
+function mkTriPlate(cR,thick,color){
+  var v=[];
+  PHI.forEach(function(ph){v.push(cR*Math.cos(ph),0,-cR*Math.sin(ph));});
+  PHI.forEach(function(ph){v.push(cR*Math.cos(ph),-thick,-cR*Math.sin(ph));});
+  var idx=[0,1,2,3,5,4,0,3,4,0,4,1,1,4,5,1,5,2,2,5,3,2,3,0];
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:color,side:THREE.DoubleSide,shininess:20}));
+}
+
+// Actualizeaza cilindru intre doua puncte
+function setCyl(mesh,p1,p2){
+  var d=p2.clone().sub(p1),len=d.length();
+  if(len<0.01)return;
+  mesh.position.set((p1.x+p2.x)/2,(p1.y+p2.y)/2,(p1.z+p2.z)/2);
+  mesh.scale.set(1,len,1);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+}
+
+// ── ROBOT GROUP ──
+var rGroup=new THREE.Group(); scene.add(rGroup);
+var armM=[], wsCyl=null, trailPts=[], trailGeo=null, trailLine=null;
+
+function rebuild(){
+  rGroup.clear(); armM=[];
+  trailPts=[];
+  if(trailGeo){trailGeo.dispose();trailGeo=null;}
+  if(trailLine){scene.remove(trailLine);trailLine=null;}
+
+  // Placa baza
+  rGroup.add(mkTriPlate(S.Rf,18,0x1a2535));
+
+  // Nervuri baza (de la centru la coltari)
+  for(var i=0;i<3;i++){
+    var phi=PHI[i],bx=S.Rf*Math.cos(phi),bz=-S.Rf*Math.sin(phi);
+    var st=mkCyl(5,0x22334a);
+    setCyl(st,new THREE.Vector3(0,0,0),new THREE.Vector3(bx,0,bz));
+    rGroup.add(st);
+  }
+
+  // Motoare + curea + pulleys
+  var pR_large=200*2/(2*Math.PI);  // r pulley mare: 63.66mm
+  var motorT=Math.round(200/S.ratio);
+  var pR_small=motorT*2/(2*Math.PI); // r pulley mic
+
+  for(var i=0;i<3;i++){
+    var phi=PHI[i],col=ACOLS[i];
+    var bx=S.Rf*Math.cos(phi),bz=-S.Rf*Math.sin(phi);
+    var tphi=phi+Math.PI/2; // directie tangentiala
+
+    // NEMA17 housing (42×48×42mm) — pozitionat tangential fata de pivot
+    var motorDist=pR_large+pR_small+30; // distanta centru-centru pulleys + spatiu
+    var mx=bx+Math.cos(tphi)*motorDist, mz=bz-Math.sin(tphi)*motorDist;
+    var hsg=mkBox(42,48,42,0x3a3a4a);
+    hsg.position.set(mx,24,mz); rGroup.add(hsg);
+
+    // Axul motorului (cilindru mic orizontal in directia tangentiala)
+    var shaft=mkCyl(5,0x888888);
+    shaft.scale.set(1,pR_small*2,1); // lungimea axului
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+      new THREE.Vector3(Math.cos(tphi),0,-Math.sin(tphi)));
+    shaft.position.set(mx,0,mz); rGroup.add(shaft);
+
+    // Pulley mic (motor) — tor la scara reala
+    var sm=mkTor(pR_small,2.5,col,0.9);
+    sm.position.set(mx,0,mz); rGroup.add(sm);
+
+    // Pulley mare (pivot brat) — tor la scara reala
+    var lg=mkTor(pR_large,3.5,col,0.85);
+    lg.position.set(bx,0,bz); rGroup.add(lg);
+
+    // Curea GT2 (doua benzi plate intre pulleys)
+    var beltLen=motorDist;
+    var beltW=10; // 10mm latime curea
+    for(var side=-1;side<=1;side+=2){
+      var belt=mkBox(beltW,3,beltLen,0x1a1a1a);
+      // Offset perpendicular pe directia curelei = pR_large sau pR_small
+      var offX=side*pR_large*Math.sin(tphi), offZ=side*pR_large*Math.cos(tphi);
+      belt.position.set((bx+mx)/2+offX,0,(bz+mz)/2+offZ);
+      belt.rotation.y=phi-Math.PI/2;
+      rGroup.add(belt);
+    }
+
+    // Sfera pivot brat (rulment)
+    var bsph=mkSph(10,0x445566);
+    bsph.position.set(bx,0,bz); rGroup.add(bsph);
+  }
+
+  // Brate
+  for(var i=0;i<3;i++){
+    var col=ACOLS[i];
+    var lc=new THREE.Color(col).lerp(new THREE.Color(0xffffff),0.55).getHex();
+    var upper=mkCyl(8,col), rod1=mkCyl(4,col), rod2=mkCyl(4,col);
+    var elbS=mkSph(11,lc), f1S=mkSph(6,col), f2S=mkSph(6,col);
+    rGroup.add(upper,rod1,rod2,elbS,f1S,f2S);
+    armM.push({upper:upper,rod1:rod1,rod2:rod2,elbS:elbS,f1S:f1S,f2S:f2S});
+  }
+
+  // EE platform
+  var ee=mkTriPlate(S.Re,10,0xff6600);
+  rGroup.add(ee); rGroup.userData.ee=ee;
+
+  // Duzа extruder
+  var nz=mkCyl(5,0xddaa00); nz.scale.y=25;
+  rGroup.add(nz); rGroup.userData.nz=nz;
+
+  // Cilindru workspace
+  var wsG=new THREE.CylinderGeometry(120,120,300,36,1,true);
+  var wsM=new THREE.MeshBasicMaterial({color:0x00ffcc,transparent:true,opacity:0.07,side:THREE.DoubleSide});
+  wsCyl=new THREE.Mesh(wsG,wsM);
+  // Inele sus/jos
+  function mkRing2(){
+    return new THREE.Mesh(new THREE.RingGeometry(118,123,36),
+      new THREE.MeshBasicMaterial({color:0x00ffcc,transparent:true,opacity:0.35,side:THREE.DoubleSide}));
+  }
+  var rg1=mkRing2(); rg1.rotation.x=Math.PI/2; rg1.position.y=150; wsCyl.add(rg1);
+  var rg2=mkRing2(); rg2.rotation.x=Math.PI/2; rg2.position.y=-150; wsCyl.add(rg2);
+  wsCyl.visible=showWs; rGroup.add(wsCyl);
+
+  // Trail
+  trailGeo=new THREE.BufferGeometry();
+  trailLine=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0xffff44,transparent:true,opacity:0.6}));
+  scene.add(trailLine);
+
+  // Actualizeaza target camera
+  var ws=wsStats();
+  ctrl.target.set(0,-ws.Zc*0.5,0); ctrl.update();
+  if(wsCyl) wsCyl.position.y=-ws.Zc;
+  updInfo();
+}
+
+// ═══════════════════════════════════════════
+// ANIMATIE
+// ═══════════════════════════════════════════
+var animT=0, prevA=null;
+
+// Traseu EE: cerc cu oscilatie Z
+function pathEE(t){
+  var ws=wsStats();
+  var r=Math.min(120,ws.maxR)*0.72;
+  var Zc=ws.Zc>0?ws.Zc:390;
+  var dz=Math.min(120,ws.height*0.35);
+  return{x:r*Math.cos(t),y:r*Math.sin(t),z:-Zc+dz*Math.sin(2*t)};
+}
+
+function updateRobot(angles,eeT,Prs){
+  var OFF=22; // offset parallelogram rods (mm)
+  for(var i=0;i<3;i++){
+    var phi=PHI[i];
+    var jt=joints(angles[i],phi);
+    var F=eeConn(eeT,phi);
+    var ox=-Math.sin(phi)*OFF, oz=-Math.cos(phi)*OFF;
+    var off=new THREE.Vector3(ox,0,oz);
+    var E1=jt.E.clone().add(off), E2=jt.E.clone().sub(off);
+    var F1=F.clone().add(off), F2=F.clone().sub(off);
+    setCyl(armM[i].upper,jt.B,jt.E);
+    setCyl(armM[i].rod1,E1,F1);
+    setCyl(armM[i].rod2,E2,F2);
+    armM[i].elbS.position.copy(jt.E);
+    armM[i].f1S.position.copy(F1);
+    armM[i].f2S.position.copy(F2);
+  }
+  var ee=rGroup.userData.ee; if(ee){ee.position.copy(eeT);ee.position.y-=5;}
+  var nz=rGroup.userData.nz; if(nz){nz.position.set(eeT.x,eeT.y-17,eeT.z);}
+  if(wsCyl){var ws=wsStats();wsCyl.position.y=-ws.Zc;}
+}
+
+function updateHUD(angles,torques,Prs,eeR){
+  document.getElementById('hex').textContent=eeR.x.toFixed(1)+' mm';
+  document.getElementById('hey').textContent=eeR.y.toFixed(1)+' mm';
+  document.getElementById('hez').textContent=eeR.z.toFixed(1)+' mm';
+  var maxT=0;
+  for(var i=0;i<3;i++){
+    var td=(angles[i]*180/Math.PI).toFixed(1);
+    document.getElementById('ha'+i).textContent=td+'°';
+    var tv=torques[i];
+    if(tv>maxT)maxT=tv;
+    document.getElementById('ht'+i).textContent=tv.toFixed(1)+' Ncm';
+    // Bara cuplu: 0..46 Ncm
+    var pct=Math.min(100,tv/46*100);
+    var barColor=pct<50?'#3fb950':pct<80?'#d29922':'#f85149';
+    var bar=document.getElementById('tb'+i);
+    if(bar){bar.style.width=pct+'%';bar.style.background=barColor;}
+  }
+  var sf=(maxT>0?(46/maxT):99);
+  document.getElementById('hsf').textContent=sf.toFixed(1)+'×';
+  document.getElementById('hsf').style.color=sf>3?'#3fb950':sf>1.5?'#d29922':'#f85149';
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  ctrl.update();
+  if(!paused){
+    animT+=0.016*S.spd;
+    var eeR=pathEE(animT);
+    var angles=ik(eeR.x,eeR.y,eeR.z);
+    if(angles){
+      prevA=angles.slice();
+      // Pr per arm (proiectie radiala EE)
+      var Prs=PHI.map(function(phi){return eeR.x*Math.cos(phi)+eeR.y*Math.sin(phi);});
+      var torques=angles.map(function(th,i){return calcTorque(th,Prs[i]);});
+      var eeT=toT(eeR.x,eeR.y,eeR.z);
+      updateRobot(angles,eeT,Prs);
+      updateHUD(angles,torques,Prs,eeR);
+      // Trail
+      trailPts.push(eeT.clone());
+      if(trailPts.length>550)trailPts.shift();
+      if(trailPts.length>1&&trailGeo)trailGeo.setFromPoints(trailPts);
+    } else if(prevA){
+      var Prs=PHI.map(function(phi){return eeR.x*Math.cos(phi)+eeR.y*Math.sin(phi);});
+      updateHUD(prevA,prevA.map(function(th,i){return calcTorque(th,Prs[i]);}),Prs,eeR);
+    }
+  }
+  renderer.render(scene,camera);
+}
+
+// ── Resize ──
+window.addEventListener('resize',function(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// ── INIT ──
+buildRatioButtons();
+loadSett();
+rebuild();
+updInfo();
+animate();
+
+</script>
+</body>
+</html>
